@@ -1,0 +1,34 @@
+import pandas as pd
+
+# Load your workbooks
+procedures = pd.read_excel("NHIA_Procedures_After_C TRUE.xlsx")
+hmo_plans = pd.read_excel("HMO_PLANS.xlsx", sheet_name=None)
+
+# Combine PUBLIC and OTHERS into one mapping
+public_ids = set(hmo_plans["PUBLIC"]["scheme_plan_id"].astype(str))
+others_ids = set(hmo_plans["OTHERS"]["scheme_plan_id"].astype(str))
+
+# Function to build health_scheme JSON list for each procedure
+def build_health_scheme(price):
+    scheme_list = []
+    for sid in public_ids:
+        scheme_list.append({
+            "scheme_plan_id": str(sid),
+            "price": str(price),
+            "percentage": "90",
+            "nf_price": "1"
+        })
+    for sid in others_ids:
+        scheme_list.append({
+            "scheme_plan_id": str(sid),
+            "price": str(price),
+            "percentage": "100",
+            "nf_price": "1"
+        })
+    return scheme_list
+
+# Apply transformation to each row
+procedures["health_scheme"] = procedures["Price (₦)"].apply(build_health_scheme)
+
+# Save updated workbook
+procedures.to_excel("NHIA_Procedures_After_C TRUE_UPDATED.xlsx", index=False)
