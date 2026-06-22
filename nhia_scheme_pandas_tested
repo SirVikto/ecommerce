@@ -1,0 +1,64 @@
+import pandas as pd
+
+# =========================
+# LOAD FILES (FIXED PATHS)
+# =========================
+procedures = pd.read_excel(r"C:\Users\USER\Downloads\NHIA_Procedures_After_C TRUE.xlsx")
+hmo_plans = pd.read_excel(r"C:\Users\USER\Downloads\HMO_PLANS.xlsx", sheet_name=None)
+
+# =========================
+# EXTRACT PLAN IDS
+# =========================
+public_ids = sorted(hmo_plans["PUBLIC"]["scheme_plan_id"].astype(str))
+others_ids = sorted(hmo_plans["OTHERS"]["scheme_plan_id"].astype(str))
+
+# =========================
+# CLEAN PRICE FUNCTION
+# =========================
+def clean_price(price):
+    try:
+        return str(float(str(price).replace(",", "")))
+    except:
+        return str(price)
+
+# =========================
+# BUILD HEALTH SCHEME
+# =========================
+def build_health_scheme(price):
+    price = clean_price(price)
+    scheme_list = []
+
+    # PUBLIC → 90%
+    for sid in public_ids:
+        scheme_list.append({
+            "scheme_plan_id": sid,
+            "price": price,
+            "percentage": "90",
+            "nf_price": "1"
+        })
+
+    # OTHERS → 100%
+    for sid in others_ids:
+        scheme_list.append({
+            "scheme_plan_id": sid,
+            "price": price,
+            "percentage": "100",
+            "nf_price": "1"
+        })
+
+    return scheme_list
+
+# =========================
+# APPLY TO ALL ROWS
+# =========================
+procedures["health_scheme"] = procedures["Price (₦)"].apply(build_health_scheme)
+
+# =========================
+# SAVE OUTPUT
+# =========================
+procedures.to_excel(
+    r"C:\Users\USER\Downloads\NHIA_Procedures_After_C_TRUE_UPDATED.xlsx",
+    index=False
+)
+
+print("✅ Processing complete. File saved successfully.")

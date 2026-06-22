@@ -1,0 +1,33 @@
+let
+    // Load procedures table
+    Procedures = Excel.CurrentWorkbook(){[Name="NHIA_Procedures_After_C TRUE"]}[Content],
+
+    // Load HMO plans (both sheets)
+    PublicPlans = Excel.Workbook(File.Contents("HMO_PLANS.xlsx"), true){[Item="PUBLIC",Kind="Sheet"]}[Data],
+    OtherPlans = Excel.Workbook(File.Contents("HMO_PLANS.xlsx"), true){[Item="OTHERS",Kind="Sheet"]}[Data],
+
+    // Clean up IDs
+    PublicIDs = Table.TransformColumnTypes(PublicPlans, {{"scheme_plan_id", type text}}),
+    OtherIDs = Table.TransformColumnTypes(OtherPlans, {{"scheme_plan_id", type text}}),
+
+    // Create JSON objects for PUBLIC
+    PublicJSON = Table.AddColumn(PublicIDs, "json", each 
+        "{""scheme_plan_id"":""" & [scheme_plan_id] & 
+        """,""price"":""" & Text.From(Procedures[Price (₦)]{0}) & 
+        """,""percentage"":""90"",""nf_price"":""1""}"
+    ),
+
+    // Create JSON objects for OTHERS
+    OtherJSON = Table.AddColumn(OtherIDs, "json", each 
+        "{""scheme_plan_id"":""" & [scheme_plan_id] & 
+        """,""price"":""" & Text.From(Procedures[Price (₦)]{0}) & 
+        """,""percentage"":""100"",""nf_price"":""1""}"
+    ),
+
+    // Combine PUBLIC + OTHERS JSON
+    AllJSON = Table.Combine({PublicJSON, OtherJSON}),
+
+    // Build health_scheme array for each procedure row
+    AddHealthScheme = Table.AddColumn(Procedures, "health_scheme", each "[" & Text.Combine(AllJSON[json], ",") & "]")
+in
+    AddHealthScheme
